@@ -84,6 +84,41 @@ The detection side deserves its own design, because a simulation campaign genera
 
 A phishing simulation is not a test of your employees, it is a calibration of your human sensor network -- and a sensor network you punish stops reporting, which means you have built a metric that measures silence.
 
+## The dialectic: the strongest anti-phishing defense is authentication plus culture -- and the attacker's answer is infrastructure, not lures
+
+DMARC at p=reject kills the cheap spoof, which pushes every real adversary into lookalike infrastructure: registered domains, rented mailboxes, display-name games. That is genuinely harder to defend, because the signal moved from the envelope (where machines verify) to the recipient's judgment (where humans err). So the defense splits again: domain-monitoring catches the lookalike registration days before the send, and the trained report-reflex catches the message the domain watch missed. The simulation program exists to build that reflex, which produces its own dialectic -- can you train pattern recognition on synthetic attacks whose lures are, by policy, held constant? If the training lures are recognizable as training lures, the reflex learned is "report this program's lures," not "report phishing." The way out is heterogeneity inside the reporting window, plus feeding real SOC-confirmed phish back into the lure corpus. The uncomfortable question the program must answer annually: would a spear-phish written from the employee directory beat our own click rate? If nobody knows, the metrics are measuring compliance, not resilience.
+
+## End-to-end trace: one lure from send to disposition
+
+Follow one message with every clock visible. (1) T-minus-days -- the lookalike domain is registered outside the simulation (in a real attack) or watch-listed (in a drill); the domain-watch rule arms. (2) Send -- the message enters at 09:52 Tuesday, inside the deliberate noise window, so its numbers will not stand alone. (3) T-plus-seconds -- the mailbox provider's filters make their verdicts; some users never see it, and the denominator updates. (4) T-plus-minutes -- first opens land; the click clock starts only for users whose client loaded the tracking pixel. (5) T-plus-90-minutes -- the median reporter acts; every report before the median is a win for the reflex. (6) T-plus-hours -- SOC dispositions each report: true positive, drill artifact, or unrelated phish; the dispositions feed the next campaign's design. (7) T-plus-weeks -- the cohort numbers are computed with the noise floor from earlier in this file attached, and the trend line -- not the point value -- goes in the executive brief. The trace makes one thing obvious: the report timestamp matters more than the click timestamp, which is the inverse of how most programs present their dashboards.
+
+## Actor tiers on the same weakness
+
+A commodity phisher sprays credential pages from burned domains at thousands of recipients; the secure email gateway catches most, and the ones who click are the tail -- their opsec cost is near zero and their detection is someone else's commodity too. A targeted operator registers one lookalike, warms it for weeks, sends twelve messages to named people with real thread context, and never triggers the volume analytics; their clock is their weakness, which is why domain registration watch beats inbox telemetry against them. A funded intrusion set skips email as the entry entirely where supply-chain or exposed-edge access is cheaper, and the awareness program's numbers are simply not about them -- which is fine, as long as leadership is not told the program defends against that tier.
+
+## Detection artifact: lookalike domain registration watch
+
+```text
+# detection_rule: lookalike domain registration watch
+# intent: see attacker infrastructure at registration time, not send time
+DATA:     daily new-registration feeds (RDAP/CT logs) for TLDs of interest
+MATCH:    edit-distance <= 2 against owned brand + FQBN variants
+          homoglyph normalization before comparison
+          owned-mark keywords (product names, exec surnames) as secondary set
+ENRICH:   registered-but-no-MX = parked, low urgency
+          MX on a freemail provider = pre-send warming, medium
+          SPF configured + login page TLS cert issued = payload stage, high
+ALERT:    high -> immediate; medium -> daily digest; low -> weekly list
+ACTION:   takedown request or registrar abuse report per legal playbook
+TUNE:     track misses from SOC-reported real phish back into the match set
+```
+
+The rule's value is measured in days-of-warning, and that number should be reported next to the simulation metrics every quarter.
+
+## What I would hunt next
+
+Two threads worth pulling. First: the report-reflex latency distribution per cohort -- not the rate, the tail; a cohort whose slowest decile reports in days is where targeted attacks live, and cohort-level tail training would target spending better than click-rate league tables do. Neither requires new tooling; both require treating the program's data as a longitudinal study rather than a quarterly slide.
+
 ---
 
 **Hasan Adibara** -- Pentest Team Lead (MTN Irancell), Red Team Operations, Web & Network Penetration Testing. PTES / OWASP / MITRE ATT&CK.
