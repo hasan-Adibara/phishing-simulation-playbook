@@ -1,0 +1,14 @@
+# LAB-ONLY. Pure stdlib over a fixture event log. Reproduce:
+#
+#   docker compose -f phishing-simulation-playbook-lab.yml run --rm metrics
+#
+# The fixture has two cohorts, one honest template and one template with a
+# recorded tell-tale, so both decision metrics and rig checks fire.
+services:
+  metrics:
+    image: python:3.12-alpine
+    working_dir: /work
+    volumes:
+      - ../v5-poc/phishing-simulation-playbook-poc.py:/work/poc.py:ro
+      - ./phishing-simulation-playbook-fixture/events.csv:/work/events.csv:ro
+    command: python /work/poc.py /work/events.csv
